@@ -1,7 +1,7 @@
 # Bundled Embedded Cua Driver
 
 The provider source inputs, managed patches, native build and release runbooks live in this repository.
-Ling Stack owns the Desktop process supervisor and approval flow. [Source build](../provider/0.8.3-ling.1/README.md) · [Release guide](RELEASE.md) · [Desktop integration](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/cua-driver-bundled-embedded.md)
+Ling Stack owns the Desktop process supervisor and approval flow. [Source build](../provider/0.8.3-ling.1/README.md) · [Release guide](RELEASE.md) · [Desktop integration](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/cua-driver-bundled-embedded.md)
 
 ## Status
 
@@ -107,7 +107,7 @@ The page has five sections:
 4. **Lock behavior**: non-visual tasks continue while the computer is locked, but Computer
    Control closes its gate and retires the current provider generation. Settings explains
    the fixed pause-and-resume behavior defined in
-   [Lock-Aware Task Continuation](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/locked-computer-control-policy.md); there is no locked-control
+   [Lock-Aware Task Continuation](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/locked-computer-control-policy.md); there is no locked-control
    Switch. Per-application allowlists are not shown until Ling has an enforceable application
    boundary.
 5. **Advanced**: provider display version, Ling build revision, platform, integrity result,
@@ -345,11 +345,11 @@ records an explicit prerelease exception.
 Related documents:
 
 - [Bundled Embedded Cua Driver Detailed Design](cua-driver-bundled-embedded-detailed-design.md)
-- [Bundled Embedded Cua Driver Implementation Plan](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/cua-driver-bundled-embedded-implementation-plan.md)
+- [Bundled Embedded Cua Driver Implementation Plan](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/plans/cua-driver-bundled-embedded-implementation-plan.md)
 - [Cua Driver Guided Installation](cua-driver-guided-installation.md)
-- [Desktop Shell](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/desktop-shell.md)
-- [Desktop Computer Use Picture-in-Picture](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/desktop-computer-use-picture-in-picture.md)
-- [Plugin Manager](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/plugin-manager.md)
+- [Desktop Shell](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/clients/desktop-shell.md)
+- [Desktop Computer Use Picture-in-Picture](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/clients/desktop-computer-use-picture-in-picture.md)
+- [Plugin Manager](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/plugin-manager.md)
 - [Desktop Release Acceptance](https://github.com/ling-stack-org/ling-stack/blob/main/docs/release/desktop.md)
 - [Upstream v0.8.3 Embedding Contract](https://github.com/trycua/cua/blob/cua-driver-rs-v0.8.3/libs/cua-driver/rust/Skills/cua-driver/EMBEDDING.md)
 - [Upstream v0.8.3 Release](https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.8.3)
@@ -762,7 +762,7 @@ Migration rules:
 - Bundled V1 never controls a locked computer. Lock/suspend/session invalidation closes the
   call gate, revokes the current generation and retains requested intent for a fresh
   post-unlock readiness pass. This fixed behavior is defined by
-  [Lock-Aware Task Continuation](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/locked-computer-control-policy.md); changing it requires a
+  [Lock-Aware Task Continuation](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/locked-computer-control-policy.md); changing it requires a
   new product and security design.
 - The Ling-managed embedded path never invokes or exposes updater/install operations,
   performs background provider downloads, or falls back to unreviewed `PATH` entries.

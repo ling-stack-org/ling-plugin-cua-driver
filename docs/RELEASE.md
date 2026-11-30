@@ -46,4 +46,4 @@ Pass the minimum Ling version supported by the reviewed runtime. The packaging c
 corepack pnpm package:release /path/to/signed/0.8.3-ling.1 /path/to/output 0.6.1
 ```
 
-Build both platform archives from the same source commit. Publish them and their SHA-256 sidecars under a new stable tag matching the plugin version after completing the platform release checks. Submit the tag, source commit and both archive digests to the [official Ling catalog](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/plugin-independent-packaging.md).
+Build both platform archives from the same source commit. Publish them and their SHA-256 sidecars under a new stable tag matching the plugin version after completing the platform release checks. Submit the tag, source commit and both archive digests to the [official Ling catalog](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/plugin-independent-packaging.md).

@@ -1,7 +1,7 @@
 {
   "id": "official:cua-driver",
   "displayName": "Cua Driver",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "lingInterfaceVersion": "2",
   "sourceKind": "official-remote",
   "trustLevel": "official",

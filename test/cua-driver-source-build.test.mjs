@@ -64,7 +64,11 @@ import {
   checkCommittedCuaDriverPackageAuthorization,
   resolveCuaDriverPackageAuthorization,
 } from "../scripts/check-cua-driver-package-authorization.mjs";
-import { createSignedProviderSeal, parseDarwinReleaseIdentity } from "../scripts/cua-driver-release-seal.mjs";
+import {
+  createSignedProviderSeal,
+  parseDarwinCatalogSourceIdentity,
+  parseDarwinReleaseIdentity,
+} from "../scripts/cua-driver-release-seal.mjs";
 
 const execFile = promisify(execFileCallback);
 const BUILD_SCRIPT = new URL("../scripts/build-cua-driver-provider.mjs", import.meta.url).pathname;
@@ -119,6 +123,27 @@ test("production seals bind the Desktop layout and compatibility fields to the p
   assert.throws(() => parseDarwinReleaseIdentity(details, requirements, "OTHERTEAM1"), /expected hardened provider identity/u);
   assert.throws(() => parseDarwinReleaseIdentity(details.replace("(runtime)", "(adhoc)"), requirements, teamId), /expected hardened provider identity/u);
   assert.throws(() => parseDarwinReleaseIdentity(details, "", teamId), /expected hardened provider identity/u);
+});
+
+test("catalog source seals accept the implicit ad-hoc requirement and reject other code identities", () => {
+  const cdhash = "ca49ec545299f5a265037780648b5b853d2809c5";
+  const designatedRequirement = `cdhash H"${cdhash}"`;
+  const details = [
+    "Identifier=ling-cua-driver-presign", "CodeDirectory v=20400 size=32336 flags=0x2(adhoc) hashes=1005+2",
+    "TeamIdentifier=not set", "Signature=adhoc", `CDHash=${cdhash}`,
+  ].join("\n");
+  const requirements = `# designated => ${designatedRequirement}\n`;
+  assert.deepEqual(parseDarwinCatalogSourceIdentity(details, requirements, ""), {
+    codeIdentifier: "ling-cua-driver-presign", teamId: "not set", cdhash, designatedRequirement,
+  });
+  for (const args of [
+    [details.replace("TeamIdentifier=not set", "TeamIdentifier=TESTTEAM01"), requirements, ""],
+    [details.replace("flags=0x2(adhoc)", "flags=0x10002(adhoc,runtime)"), requirements, ""],
+    [details, requirements.replace(cdhash, "0".repeat(40)), ""],
+    [details, requirements, "<?xml version='1.0'?><plist version='1.0'><dict/></plist>"],
+  ]) {
+    assert.throws(() => parseDarwinCatalogSourceIdentity(...args), /locked ad-hoc signature/u);
+  }
 });
 
 test("provider lock is the exact V2 contract and remains fail-closed", async () => {

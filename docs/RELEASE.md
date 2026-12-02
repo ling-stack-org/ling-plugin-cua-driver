@@ -2,7 +2,7 @@
 
 Build the provider for macOS arm64 or Windows x64 with the native toolchain in the pinned [source inputs](../provider/0.8.3-ling.1/source-build-inputs.json). The [reproducibility runbook](../provider/0.8.3-ling.1/README.md) covers independent A/B runs and promotion.
 
-The committed [provider lock](../provider/0.8.3-ling.1/provider-lock.json) records the reviewed macOS arm64 and Windows x64 build inputs and pre-sign artifact digests. Both platforms require fresh native A/B attestations bound to the reviewed lock, verified final platform signatures and installed runtime evidence for distribution.
+The committed [provider lock](../provider/0.8.3-ling.1/provider-lock.json) records the reviewed macOS arm64 and Windows x64 build inputs and pre-sign artifact digests. The release process verifies the relevant native A/B attestations against the lock and requires installed runtime evidence.
 
 The platform records derive from two independent builds per platform. The review matched the archive digests, runner and source identities, five patch digests, stable member inventories, and the exact records copied into the lock. [Platform lock review](https://github.com/ling-stack-org/ling-plugin-cua-driver/pull/5)
 
@@ -22,9 +22,22 @@ The native workflow validates each candidate attestation and repeats the executa
 
 Run the [Provider native build workflow](https://github.com/ling-stack-org/ling-plugin-cua-driver/actions/workflows/provider-build.yml) for the target with `prepare_signing=true`. Supply `candidate_run_id` to reuse a successful A/B run from this repository. With an empty run ID the workflow builds a fresh pair. The workflow requires the two outputs to match the committed platform lock before staging the executable, lock, license and notices.
 
-Download `provider-signing-inputs-<platform>` from the run. Check the SHA-256 of `provider-revision.tar.gz` against `signing-inputs.json` and extract it in the protected signing environment. The tar preserves the macOS executable mode and provides the `0.8.3-ling.1` revision directory. Keep the signing-input receipt with the platform signing evidence.
+Download `provider-signing-inputs-<platform>` from the run. Check the SHA-256 of `provider-revision.tar.gz` against the reviewed `signing-inputs.json` before extracting it. The tar preserves the macOS executable mode and provides the `0.8.3-ling.1` revision directory. Keep the signing-input receipt with the release evidence.
 
-## Package the signed provider
+## Package a source build for the Ling catalog
+
+The [Catalog source package workflow](https://github.com/ling-stack-org/ling-plugin-cua-driver/actions/workflows/catalog-source-package.yml) uses the reviewed inputs published under [v0.2.0-dev.1](https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/tag/v0.2.0-dev.1). Each native runner verifies the pinned archive and builds the plug-in ZIP and sidecar. To reproduce a result, check out the release source commit and use the same reviewed input on the target platform.
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm package:catalog /path/to/pre-sign/0.8.3-ling.1 /path/to/output 0.1.0
+```
+
+The command binds the unchanged provider bytes to the promoted lock. On macOS it verifies the ad-hoc signature and records the code hash reported by `codesign`. On Windows it verifies the standard, unsigned x64 PE and the locked manifest with `uiAccess=false`. The seal records `unsigned_dev`, `development`, and `productionEligible=false`. These describe the platform trust tier. The plug-in sidecar's `stable` channel identifies the release version. Ling verifies the archive and runtime file inventory with Ed25519 signatures issued by the main repository's catalog workflow. System publisher warnings can still apply.
+
+The workflow collects both ZIPs, their sidecars, verified license materials and `SHA256SUMS.txt` in the `cua-catalog-release-assets` artifact. Publish those files from the same resolved source SHA after the applicable runtime checks. Submit the release coordinates and archive digests to the [official Ling catalog](https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/integrations/plugin-independent-packaging.md).
+
+## Package a provider with platform publisher signatures
 
 After approving the source build, sign the native executable in the revision directory on its target platform.
 

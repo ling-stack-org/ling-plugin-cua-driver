@@ -50,9 +50,9 @@ const manifestPath = ".ling-plugin/plugin.json";
 const checksumsPath = ".ling-plugin/checksums.json";
 const provenancePath = ".ling-plugin/provenance.json";
 const checksums = Object.create(null);
-const date = new Date(0);
+const zipOptions = { date: new Date("1980-01-01T00:00:00Z"), createFolders: false };
 const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
-zip.file(manifestPath, manifestBytes, { date });
+zip.file(manifestPath, manifestBytes, zipOptions);
 checksums[manifestPath] = sha256(manifestBytes);
 for (const file of await listFiles(root)) {
   const name = relative(root, file.path).split(sep).join("/");
@@ -61,12 +61,13 @@ for (const file of await listFiles(root)) {
     throw new Error("Plugin package input includes reserved metadata: " + name);
   }
   const data = await readFile(file.path);
-  zip.file(name, data, { date, unixPermissions: file.executable ? 0o100755 : 0o100644 });
+  zip.file(name, data, { ...zipOptions, unixPermissions: file.executable ? 0o100755 : 0o100644 });
   checksums[name] = sha256(data);
 }
-zip.file(checksumsPath, JSON.stringify({ algorithm: "sha256", files: checksums }, null, 2) + "\n", { date });
-const provenance = { schemaVersion: 1, sourceSha, generatedAt: new Date().toISOString(), artifactId };
-zip.file(provenancePath, JSON.stringify(provenance, null, 2) + "\n", { date });
+zip.file(checksumsPath, JSON.stringify({ algorithm: "sha256", files: checksums }, null, 2) + "\n", zipOptions);
+const generatedAt = args.generatedAt ? new Date(args.generatedAt).toISOString() : new Date().toISOString();
+const provenance = { schemaVersion: 1, sourceSha, generatedAt, artifactId };
+zip.file(provenancePath, JSON.stringify(provenance, null, 2) + "\n", zipOptions);
 const bytes = await zip.generateAsync({ type: "nodebuffer", platform: "UNIX", compression: "DEFLATE", compressionOptions: { level: 9 } });
 const artifactName = `${sanitize(pluginId)}-${version}-${platform}-${arch}.ling-plugin.zip`;
 await mkdir(output, { recursive: true });

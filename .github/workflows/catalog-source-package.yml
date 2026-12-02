@@ -1,0 +1,99 @@
+name: Catalog source package
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/catalog-source-package.yml
+      - .ling-plugin/**
+      - mcp-server.json
+      - package.json
+      - pnpm-lock.yaml
+      - provider/**
+      - scripts/**
+  workflow_dispatch:
+    inputs:
+      min_ling_version:
+        description: Minimum supported Ling Desktop version
+        default: '0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-arm64
+            runner: macos-26
+            sha256: bf6491f147f3d30edd99399b35f636517226f1211e2f8f874e6b3304e3ec6c4c
+          - target: win32-x64
+            runner: windows-2022
+            sha256: 5c38156a50761635643fe1c2daf558a14382cd6ff615e229621b1013c0d529c0
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.22.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify the published A/B build and package its native executable
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUA_TARGET: ${{ matrix.target }}
+          CUA_SOURCE_ARCHIVE_SHA256: ${{ matrix.sha256 }}
+          MIN_LING_VERSION: ${{ inputs.min_ling_version || '0.1.0' }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/provider-catalog-input"
+          asset="cua-driver-0.8.3-ling.1-$CUA_TARGET-presign.tar.gz"
+          gh release download v0.2.0-dev.1 --repo ling-stack-org/ling-plugin-cua-driver --pattern "$asset" --dir "$stage"
+          node --input-type=module -e '
+            import { createHash } from "node:crypto";
+            import { readFileSync } from "node:fs";
+            if (createHash("sha256").update(readFileSync(process.argv[1])).digest("hex") !== process.env.CUA_SOURCE_ARCHIVE_SHA256) {
+              throw new Error("Reviewed pre-sign archive digest mismatch.");
+            }
+          ' "$stage/$asset"
+          (cd "$stage" && tar -xf "$asset")
+          pnpm package:catalog "$stage/0.8.3-ling.1" "$RUNNER_TEMP/catalog-source-package" "$MIN_LING_VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cua-catalog-source-${{ matrix.target }}
+          path: ${{ runner.temp }}/catalog-source-package/
+          if-no-files-found: error
+
+  release-assets:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: cua-catalog-source-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/catalog-release
+      - name: Collect the audited notices and release checksums
+        working-directory: ${{ runner.temp }}/catalog-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUA_NOTICES_SHA256: aef6407bf29e288c64e0d51cea44885cca7dd41374ed50e15f53f81ab26a4c67
+        run: |
+          set -euo pipefail
+          gh release download v0.2.0-dev.1 --repo ling-stack-org/ling-plugin-cua-driver --pattern third-party-notices.zip
+          sha256sum --check <<< "$CUA_NOTICES_SHA256  third-party-notices.zip"
+          sha256sum *.ling-plugin.zip *.ling-plugin.zip.json third-party-notices.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cua-catalog-release-assets
+          path: ${{ runner.temp }}/catalog-release/
+          if-no-files-found: error
